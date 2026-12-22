@@ -142,6 +142,7 @@ local md5hex = makeMD5()   -- md5hex(str) → 32-char lowercase hex string
 -- 2. Core KOReader modules — guaranteed present on all platforms
 -- =========================================================================
 local DocSettings     = require("docsettings")
+local Dispatcher     = require("dispatcher")
 local InfoMessage     = require("ui/widget/infomessage")
 local InputDialog     = require("ui/widget/inputdialog")
 local NetworkMgr      = require("ui/network/manager")
@@ -181,6 +182,7 @@ function ObsidianSync:init()
     self._pendingAutoSync = nil   -- scheduled-callback reference for unschedule
     self._is_syncing      = false -- guard against concurrent syncs
     self.ui.menu:registerToMainMenu(self)
+    self:onDispatcherRegisterActions()
 end
 
 -- -------------------------------------------------------------------------
@@ -193,7 +195,7 @@ function ObsidianSync:addToMainMenu(menu_items)
         sub_item_table = {
             -- Manual sync
             {
-                text     = _("Sync this book now"),
+                text     = _("Sync current book to Obsidian"),
                 callback = function() self:syncCurrentBook() end,
                 separator = true,
             },
@@ -248,6 +250,19 @@ function ObsidianSync:addToMainMenu(menu_items)
             },
         },
     }
+end
+
+function ObsidianSync:onDispatcherRegisterActions()
+    Dispatcher:registerAction("obsidian_sync_now", {
+        category = "none",
+        event = "ObsidianSyncNow",
+        title = _("Sync current book to Obsidian"),
+        reader = true,
+    })
+end
+
+function ObsidianSync:onObsidianSyncNow()
+    self:syncCurrentBook()
 end
 
 -- =========================================================================
