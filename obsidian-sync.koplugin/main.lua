@@ -23,18 +23,18 @@
 --    Uses LuaJIT's built-in "bit" library (always available in KOReader)
 -- =========================================================================
 local function makeMD5()
-    local bit    = require("bit")           -- LuaJIT built-in, always present
+    local bit    = require("bit") -- LuaJIT built-in, always present
     local band   = bit.band
     local bor    = bit.bor
     local bxor   = bit.bxor
     local bnot   = bit.bnot
-    local rshift = bit.rshift               -- logical (unsigned) right-shift
+    local rshift = bit.rshift -- logical (unsigned) right-shift
     local rol    = bit.rol
     local tobit  = bit.tobit
 
     -- MD5 T-table: floor(2^32 × |sin(i)|)  for i = 1..64
     -- Values pre-computed to avoid floating-point rounding issues.
-    local T = {
+    local T      = {
         tobit(0xd76aa478), tobit(0xe8c7b756), tobit(0x242070db), tobit(0xc1bdceee),
         tobit(0xf57c0faf), tobit(0x4787c62a), tobit(0xa8304613), tobit(0xfd469501),
         tobit(0x698098d8), tobit(0x8b44f7af), tobit(0xffff5bb1), tobit(0x895cd7be),
@@ -54,11 +54,11 @@ local function makeMD5()
     }
 
     -- Per-operation left-rotation amounts (RFC 1321 §3.4)
-    local S = {
-         7, 12, 17, 22,  7, 12, 17, 22,  7, 12, 17, 22,  7, 12, 17, 22,
-         5,  9, 14, 20,  5,  9, 14, 20,  5,  9, 14, 20,  5,  9, 14, 20,
-         4, 11, 16, 23,  4, 11, 16, 23,  4, 11, 16, 23,  4, 11, 16, 23,
-         6, 10, 15, 21,  6, 10, 15, 21,  6, 10, 15, 21,  6, 10, 15, 21,
+    local S      = {
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
     }
 
     -- Encode 32-bit word as 4 little-endian hex bytes
@@ -66,7 +66,7 @@ local function makeMD5()
         local s = ""
         for _ = 1, 4 do
             s = s .. string.format("%02x", band(n, 0xFF))
-            n = rshift(n, 8)        -- logical shift: zero-fills from left
+            n = rshift(n, 8) -- logical shift: zero-fills from left
         end
         return s
     end
@@ -136,7 +136,7 @@ local function makeMD5()
     end
 end
 
-local md5hex = makeMD5()   -- md5hex(str) → 32-char lowercase hex string
+local md5hex          = makeMD5() -- md5hex(str) → 32-char lowercase hex string
 
 -- =========================================================================
 -- 2. Core KOReader modules — guaranteed present on all platforms
@@ -153,7 +153,7 @@ local _               = require("gettext")
 -- =========================================================================
 -- 3. Plugin class
 -- =========================================================================
-local ObsidianSync = WidgetContainer:extend{
+local ObsidianSync    = WidgetContainer:extend {
     name          = "obsidiansync",
     fullname      = _("Obsidian Sync"),
     is_doc_plugin = true,
@@ -175,7 +175,7 @@ function ObsidianSync:init()
     for k, v in pairs(defaults) do
         if saved[k] == nil then saved[k] = v end
     end
-    self.settings = saved
+    self.settings         = saved
 
     self.last_sync_page   = nil   -- set on first page event
     self._pendingAutoSync = nil   -- scheduled-callback reference for unschedule
@@ -188,13 +188,13 @@ end
 -- -------------------------------------------------------------------------
 function ObsidianSync:addToMainMenu(menu_items)
     menu_items.obsidian_sync = {
-        text         = _("Obsidian Sync"),
-        sorting_hint = "more_tools",
+        text           = _("Obsidian Sync"),
+        sorting_hint   = "more_tools",
         sub_item_table = {
             -- Manual sync
             {
-                text     = _("Sync this book now"),
-                callback = function() self:syncCurrentBook() end,
+                text      = _("Sync this book now"),
+                callback  = function() self:syncCurrentBook() end,
                 separator = true,
             },
             -- Auto-sync every N pages (shows current value in the label)
@@ -221,10 +221,10 @@ function ObsidianSync:addToMainMenu(menu_items)
                     self.settings.auto_sync_on_sleep =
                         not self.settings.auto_sync_on_sleep
                     self:_saveSettings()
-                    UIManager:show(InfoMessage:new{
+                    UIManager:show(InfoMessage:new {
                         text = self.settings.auto_sync_on_sleep
                             and _("Sleep sync: ON")
-                            or  _("Sleep sync: OFF"),
+                            or _("Sleep sync: OFF"),
                         timeout = 2,
                     })
                 end,
@@ -232,8 +232,8 @@ function ObsidianSync:addToMainMenu(menu_items)
             },
             -- Server settings
             {
-                text     = _("Configure server…"),
-                callback = function() self:askServerUrl() end,
+                text      = _("Configure server…"),
+                callback  = function() self:askServerUrl() end,
                 separator = true,
             },
             -- Support: an e-reader has no browser worth typing in, so show the address to use elsewhere.
@@ -241,7 +241,7 @@ function ObsidianSync:addToMainMenu(menu_items)
             {
                 text     = _("Report a problem…"),
                 callback = function()
-                    UIManager:show(InfoMessage:new{
+                    UIManager:show(InfoMessage:new {
                         text = _("Something wrong, or a question?\n\nOpen this address on your phone or computer:\n\nsupport.justinmeijer.nl/?app=koreader-obsidian-sync\n\nIt files an issue on GitHub for you; no account needed."),
                     })
                 end,
@@ -258,11 +258,11 @@ end
 
 function ObsidianSync:askServerUrl()
     local d
-    d = InputDialog:new{
+    d = InputDialog:new {
         title      = _("Obsidian Sync  (1/3) — Server URL"),
         input      = self.settings.server_url,
         input_hint = "http://192.168.x.x:7777",
-        buttons    = {{
+        buttons    = { {
             {
                 text     = _("Cancel"),
                 callback = function() UIManager:close(d) end,
@@ -277,21 +277,23 @@ function ObsidianSync:askServerUrl()
                     self:askUsername()
                 end,
             },
-        }},
+        } },
     }
     UIManager:show(d)
 end
 
 function ObsidianSync:askUsername()
     local d
-    d = InputDialog:new{
+    d = InputDialog:new {
         title      = _("Obsidian Sync  (2/3) — Username"),
         input      = self.settings.username,
         input_hint = "koreader",
-        buttons    = {{
+        buttons    = { {
             {
                 text     = _("‹ Back"),
-                callback = function() UIManager:close(d); self:askServerUrl() end,
+                callback = function()
+                    UIManager:close(d); self:askServerUrl()
+                end,
             },
             {
                 text             = _("Next ›"),
@@ -303,23 +305,25 @@ function ObsidianSync:askUsername()
                     self:askPassword()
                 end,
             },
-        }},
+        } },
     }
     UIManager:show(d)
 end
 
 function ObsidianSync:askPassword()
     local d
-    d = InputDialog:new{
+    d = InputDialog:new {
         title      = _("Obsidian Sync  (3/3) — Password"),
         input      = self.settings.password,
         input_hint = "koreader",
         -- NOTE: do NOT set input_type = "password" here;
         -- that key is "text_type" in some builds and crashes others.
-        buttons    = {{
+        buttons    = { {
             {
                 text     = _("‹ Back"),
-                callback = function() UIManager:close(d); self:askUsername() end,
+                callback = function()
+                    UIManager:close(d); self:askUsername()
+                end,
             },
             {
                 text             = _("Save"),
@@ -329,13 +333,13 @@ function ObsidianSync:askPassword()
                     UIManager:close(d)
                     if v ~= "" then self.settings.password = v end
                     self:_saveSettings()
-                    UIManager:show(InfoMessage:new{
+                    UIManager:show(InfoMessage:new {
                         text    = _("Settings saved."),
                         timeout = 2,
                     })
                 end,
             },
-        }},
+        } },
     }
     UIManager:show(d)
 end
@@ -344,12 +348,12 @@ end
 function ObsidianSync:askAutoSyncPages()
     local current = tostring(self.settings.auto_sync_pages or 0)
     local d
-    d = InputDialog:new{
+    d = InputDialog:new {
         title       = _("Auto-sync every N pages"),
         description = _("Enter the number of pages between automatic syncs.\nSet to 0 to disable page-based auto-sync."),
         input       = current,
         input_type  = "number",
-        buttons     = {{
+        buttons     = { {
             {
                 text     = _("Cancel"),
                 callback = function() UIManager:close(d) end,
@@ -365,15 +369,15 @@ function ObsidianSync:askAutoSyncPages()
                     -- Reset tracker so the new threshold starts from now
                     self.last_sync_page = nil
                     self:_saveSettings()
-                    UIManager:show(InfoMessage:new{
+                    UIManager:show(InfoMessage:new {
                         text = n > 0
                             and string.format(_("Auto-sync every %d pages: ON"), n)
-                            or  _("Auto-sync by pages: OFF"),
+                            or _("Auto-sync by pages: OFF"),
                         timeout = 2,
                     })
                 end,
             },
-        }},
+        } },
     }
     UIManager:show(d)
 end
@@ -387,7 +391,7 @@ function ObsidianSync:syncCurrentBook()
         -- Build payload
         local payload, build_err = self:buildPayload()
         if not payload then
-            UIManager:show(InfoMessage:new{
+            UIManager:show(InfoMessage:new {
                 text = _("Could not read book data:\n") .. tostring(build_err),
             })
             return
@@ -396,9 +400,9 @@ function ObsidianSync:syncCurrentBook()
         -- Authenticate
         local auth_ok, auth_err = self:authenticate()
         if not auth_ok then
-            UIManager:show(InfoMessage:new{
+            UIManager:show(InfoMessage:new {
                 text = _("Auth failed: ") .. tostring(auth_err)
-                     .. "\n" .. _("Check server URL & credentials."),
+                    .. "\n" .. _("Check server URL & credentials."),
             })
             return
         end
@@ -406,7 +410,7 @@ function ObsidianSync:syncCurrentBook()
         -- Post annotations
         local code, resp_err = self:postAnnotations(payload)
         if code == 200 then
-            UIManager:show(InfoMessage:new{
+            UIManager:show(InfoMessage:new {
                 text    = string.format(
                     _("✓ Synced %d annotations\nfor \"%s\""),
                     #(payload.annotations or {}),
@@ -415,7 +419,7 @@ function ObsidianSync:syncCurrentBook()
                 timeout = 3,
             })
         else
-            UIManager:show(InfoMessage:new{
+            UIManager:show(InfoMessage:new {
                 text = string.format(
                     _("Sync failed (HTTP %s)\n%s"),
                     tostring(code), tostring(resp_err)
@@ -455,7 +459,7 @@ function ObsidianSync:buildPayload()
         if ok2 and type(p) == "table" then props = p end
 
         local percentage = doc_settings:readSetting("percent_finished") or 0
-        local last_xptr  = doc_settings:readSetting("last_xpointer")    or ""
+        local last_xptr  = doc_settings:readSetting("last_xpointer") or ""
         local doc_hash   = doc_settings:readSetting("partial_md5_checksum") or ""
 
         -- ------------------------------------------------------------------
@@ -463,8 +467,8 @@ function ObsidianSync:buildPayload()
         -- Key: datetime string (unique per annotation). Fallback key is a
         -- composite of page + first 30 chars of text.
         -- ------------------------------------------------------------------
-        local seen = {}   -- dedup key → true
-        local all  = {}
+        local seen       = {} -- dedup key → true
+        local all        = {}
 
         local function makeKey(entry)
             if entry.datetime and entry.datetime ~= "" then
@@ -485,6 +489,11 @@ function ObsidianSync:buildPayload()
             local key = makeKey(entry)
             if seen[key] then return end
             seen[key] = true
+
+            -- Preserve original document position for sorting.
+            -- These temporary fields are removed before sending the payload.
+            entry._sort_index = #all + 1
+
             table.insert(all, entry)
         end
 
@@ -500,8 +509,15 @@ function ObsidianSync:buildPayload()
                             datetime         = h.datetime,
                             highlighted_text = h.text or h.highlighted_text,
                             note             = h.note,
-                            -- prefer the stored pageno field; fall back to the table key
+
                             page             = h.pageno or tonumber(pageno),
+
+                            _location        = h.page
+                                or (self.ui.rolling and h.pos0)
+                                or tonumber(pageno),
+                            _pos0            = h.pos0,
+                            _pos1            = h.pos1,
+                            _drawer          = true,
                         })
                     end
                 end
@@ -517,7 +533,13 @@ function ObsidianSync:buildPayload()
                     datetime         = a.datetime,
                     highlighted_text = a.text or a.highlighted_text,
                     note             = a.note,
+
                     page             = a.pageno or a.page,
+
+                    _location        = a.page,
+                    _pos0            = a.pos0,
+                    _pos1            = a.pos1,
+                    _drawer          = a.drawer,
                 })
             end
         end
@@ -538,7 +560,15 @@ function ObsidianSync:buildPayload()
                                 datetime         = h.datetime,
                                 highlighted_text = h.text or h.highlighted_text,
                                 note             = h.note,
+
                                 page             = h.pageno or tonumber(pageno),
+
+                                _location        = h.page
+                                    or (self.ui.rolling and h.pos0)
+                                    or tonumber(pageno),
+                                _pos0            = h.pos0,
+                                _pos1            = h.pos1,
+                                _drawer          = true,
                             })
                         end
                     end
@@ -554,23 +584,184 @@ function ObsidianSync:buildPayload()
                 add({
                     chapter          = bm.chapter,
                     datetime         = bm.datetime,
-                    -- "text" is the auto-extracted context; "notes" is the user note
                     highlighted_text = bm.text,
                     note             = bm.notes,
-                    page             = bm.page or bm.pageno,
+
+                    page             = bm.pageno or bm.page,
+
+                    _location        = bm.page,
+                    _pos0            = bm.pos0,
+                    _pos1            = bm.pos1,
+                    _drawer          = bm.highlighted and true or nil,
                 })
             end
         end
 
-        -- Sort by page number (stable within each page by insertion order)
-        table.sort(all, function(x, y)
-            return (x.page or 0) < (y.page or 0)
-        end)
+        -- Sort annotations by their actual document positions.
+        -- Timestamps are used only when position information is unavailable.
+
+        local function fallbackOrder(x, y)
+            local xd = x.datetime or ""
+            local yd = y.datetime or ""
+
+            -- Dated annotations come before undated annotations.
+            if xd ~= yd then
+                if xd == "" then return false end
+                if yd == "" then return true end
+                return xd < yd
+            end
+
+            -- Final deterministic fallback.
+            return x._sort_index < y._sort_index
+        end
+
+        local function compareRolling(x, y)
+            local xp = x._location
+            local yp = y._location
+
+            local x_valid = type(xp) == "string"
+                and doc:isXPointerInDocument(xp)
+            local y_valid = type(yp) == "string"
+                and doc:isXPointerInDocument(yp)
+
+            -- Follow KOReader's convention: invalid locations come first.
+            if x_valid ~= y_valid then
+                return not x_valid
+            end
+
+            if not x_valid then
+                return fallbackOrder(x, y)
+            end
+
+            local x_page = doc:getPageFromXPointer(xp)
+            local y_page = doc:getPageFromXPointer(yp)
+
+            if x_page ~= y_page then
+                return x_page < y_page
+            end
+
+            -- On the same virtual page, compare actual document positions.
+            local compare = doc:compareXPointers(xp, yp)
+
+            if compare and compare ~= 0 then
+                return compare > 0
+            end
+
+            -- If both highlights start at the same location,
+            -- compare their ending positions.
+            if x._drawer and y._drawer and x._pos1 and y._pos1 then
+                local x_end_valid = doc:isXPointerInDocument(x._pos1)
+                local y_end_valid = doc:isXPointerInDocument(y._pos1)
+
+                if x_end_valid and y_end_valid then
+                    local end_compare = doc:compareXPointers(
+                        x._pos1,
+                        y._pos1
+                    )
+
+                    if end_compare and end_compare ~= 0 then
+                        return end_compare > 0
+                    end
+                end
+            end
+
+            -- Match KOReader's ordering of page bookmarks and highlights.
+            if x._drawer ~= y._drawer then
+                return not x._drawer
+            end
+
+            return fallbackOrder(x, y)
+        end
+
+        local function comparePositions(a, b)
+            -- KOReader compares PDF positions in native, non-reflowed mode.
+            local configurable = doc.configurable
+            local old_text_wrap = configurable and configurable.text_wrap
+
+            if configurable then
+                configurable.text_wrap = 0
+            end
+
+            local ok, result = pcall(function()
+                return doc:comparePositions(a, b)
+            end)
+
+            if configurable then
+                configurable.text_wrap = old_text_wrap
+            end
+
+            if ok then
+                return result
+            end
+        end
+
+        local function comparePaging(x, y)
+            local xp = tonumber(x._location) or tonumber(x.page) or 0
+            local yp = tonumber(y._location) or tonumber(y.page) or 0
+
+            if xp ~= yp then
+                return xp < yp
+            end
+
+            -- Match KOReader's ordering of page bookmarks and highlights.
+            if x._drawer ~= y._drawer then
+                return not x._drawer
+            end
+
+            if x._drawer and y._drawer
+                and x._pos0 and x._pos1
+                and y._pos0 and y._pos1 then
+                local x_start, x_end = x._pos0, x._pos1
+                local y_start, y_end = y._pos0, y._pos1
+
+                local x_direction = comparePositions(x_start, x_end)
+                local y_direction = comparePositions(y_start, y_end)
+
+                if x_direction and y_direction then
+                    if x_direction <= 0 then
+                        x_start, x_end = x_end, x_start
+                    end
+
+                    if y_direction <= 0 then
+                        y_start, y_end = y_end, y_start
+                    end
+
+                    local start_compare = comparePositions(x_start, y_start)
+
+                    if start_compare and start_compare ~= 0 then
+                        return start_compare > 0
+                    end
+
+                    local end_compare = comparePositions(x_end, y_end)
+
+                    if end_compare and end_compare ~= 0 then
+                        return end_compare > 0
+                    end
+                end
+            end
+
+            return fallbackOrder(x, y)
+        end
+
+        if self.ui.rolling then
+            table.sort(all, compareRolling)
+        else
+            table.sort(all, comparePaging)
+        end
+
+        -- Remove temporary sorting fields before building the API payload.
+        for _, entry in ipairs(all) do
+            entry._sort_index = nil
+            entry._location = nil
+            entry._pos0 = nil
+            entry._pos1 = nil
+            entry._drawer = nil
+        end
 
         return {
-            title         = props.title   or "",
+            title         = props.title or "",
             author        = props.authors or props.author or "",
-            series        = props.series  or "",
+            series        = props.series or "",
             language      = props.language or "",
             document_hash = doc_hash,
             progress      = last_xptr,
@@ -599,7 +790,7 @@ end
 
 -- Called by KOReader on every position update in reflowable documents (EPUB)
 -- pageno is a virtual page number calculated from the scroll position
-function ObsidianSync:onPosUpdate(pos, pageno)  -- luacheck: ignore pos
+function ObsidianSync:onPosUpdate(pos, pageno) -- luacheck: ignore pos
     if pageno then
         self:_checkAutoSyncByPage(pageno)
     end
@@ -621,7 +812,7 @@ end
 -- Check whether enough pages have been read to trigger an auto-sync
 function ObsidianSync:_checkAutoSyncByPage(pageno)
     local threshold = tonumber(self.settings.auto_sync_pages) or 0
-    if threshold <= 0 then return end   -- feature disabled
+    if threshold <= 0 then return end -- feature disabled
 
     if self.last_sync_page == nil then
         -- First page event this session — record starting point, don't sync yet
@@ -674,7 +865,7 @@ function ObsidianSync:_autoSync(silent)
 
         local code = self:postAnnotations(payload)
         if code == 200 and not silent then
-            UIManager:show(InfoMessage:new{
+            UIManager:show(InfoMessage:new {
                 text    = string.format(
                     _("✓ Auto-synced \"%s\""),
                     payload.title ~= "" and payload.title or _("book")
@@ -699,7 +890,7 @@ end
 -- 8. HTTP helpers  — lazy require + pcall so missing modules don't crash
 -- =========================================================================
 
-local HTTP_TIMEOUT = 10   -- seconds; prevents Android ANR
+local HTTP_TIMEOUT = 10 -- seconds; prevents Android ANR
 
 local function lazyRequire(mod)
     local ok, m = pcall(require, mod)
@@ -718,16 +909,16 @@ function ObsidianSync:authenticate()
     local ltn12, e1 = lazyRequire("ltn12")
     if not ltn12 then return false, e1 end
     local http, e2 = lazyRequire("socket.http")
-    if not http  then return false, e2 end
+    if not http then return false, e2 end
 
-    http.TIMEOUT = HTTP_TIMEOUT
+    http.TIMEOUT          = HTTP_TIMEOUT
 
-    local url     = self.settings.server_url .. "/users/auth"
-    local headers = self:_authHeaders()
-    local resp    = {}
+    local url             = self.settings.server_url .. "/users/auth"
+    local headers         = self:_authHeaders()
+    local resp            = {}
 
     local call_ok, result = pcall(function()
-        local _, code = http.request{
+        local _, code = http.request {
             url     = url,
             method  = "GET",
             headers = headers,
@@ -754,23 +945,23 @@ function ObsidianSync:postAnnotations(payload)
     local ltn12, e1 = lazyRequire("ltn12")
     if not ltn12 then return nil, e1 end
     local http, e2 = lazyRequire("socket.http")
-    if not http  then return nil, e2 end
+    if not http then return nil, e2 end
 
     -- Try the standard json module, fall back to json.lua path
     local json = lazyRequire("json") or lazyRequire("json.lua")
     if not json then return nil, "json library not found" end
 
-    http.TIMEOUT = HTTP_TIMEOUT
+    http.TIMEOUT              = HTTP_TIMEOUT
 
-    local url     = self.settings.server_url .. "/api/annotations"
-    local body    = json.encode(payload)
-    local headers = self:_authHeaders()
+    local url                 = self.settings.server_url .. "/api/annotations"
+    local body                = json.encode(payload)
+    local headers             = self:_authHeaders()
     headers["Content-Type"]   = "application/json"
     headers["Content-Length"] = tostring(#body)
 
-    local resp = {}
-    local call_ok, result = pcall(function()
-        local _, code = http.request{
+    local resp                = {}
+    local call_ok, result     = pcall(function()
+        local _, code = http.request {
             url     = url,
             method  = "POST",
             headers = headers,
